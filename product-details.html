@@ -1284,7 +1284,7 @@
                 container.innerHTML = `
                   <div style="text-align:center;padding:1.4rem 1rem;color:var(--primary-dark);">
                     <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:var(--accent);margin-bottom:0.8rem;"></i><br>
-                    <strong style="font-size:1.05rem;">Verifying score &amp; completing PayPal payment...</strong><br>
+                    <strong style="font-size:1.05rem;">Completing PayPal payment...</strong><br>
                     <span style="font-size:0.86rem;color:var(--text-secondary);display:inline-block;margin-top:0.4rem;">
                       <i class="fa-solid fa-shield-halved" style="color:#2f855a;"></i> Please do not close this window.
                     </span>
@@ -1294,47 +1294,18 @@
 
               const cleanTitle = (product.title || 'Score').trim().replace(/[/\\?%*:|"<>]/g, '');
 
-              // 1. Read-only availability check (does NOT log a sale) with 10s timeout
-              if (GOOGLE_APPS_SCRIPT_URL && GOOGLE_APPS_SCRIPT_URL.startsWith('http')) {
-                try {
-                  const controller = new AbortController();
-                  const timeoutId = setTimeout(() => controller.abort(), 10000);
-                  const checkRes = await fetch(`${GOOGLE_APPS_SCRIPT_URL}?action=check_piece&piece=${encodeURIComponent(cleanTitle)}`, {
-                    signal: controller.signal
-                  });
-                  clearTimeout(timeoutId);
-                  if (checkRes.ok) {
-                    const checkData = await checkRes.json();
-                    if (checkData && checkData.success && checkData.available === false) {
-                      if (container) {
-                        container.innerHTML = `
-                          <div style="padding:1.2rem;background:#fff5f5;border:1.5px solid #feb2b2;border-radius:8px;color:#9b2c2c;text-align:left;line-height:1.5;">
-                            <strong style="font-size:1rem;color:#742a2a;"><i class="fa-solid fa-shield-halved"></i> Payment Protected — You Were Not Charged</strong><br>
-                            Our delivery vault could not confirm the score file for "${cleanTitle}".<br><br>
-                            <strong>Your PayPal account or card was NOT charged.</strong><br><br>
-                            Please <a href="mailto:dankimcomposer@gmail.com?subject=Score%20Order%20Inquiry:%20${encodeURIComponent(cleanTitle)}" style="color:#22543d;font-weight:700;text-decoration:underline;">contact Daniel directly</a> to order this score. We apologize for the inconvenience.
-                          </div>
-                        `;
-                      }
-                      return;
-                    }
-                  }
-                } catch (err) {
-                  console.warn('Vault pre-check notice (proceeding to capture):', err);
-                }
-              }
-
-              // 2. Capture PayPal payment!
+              // Capture PayPal payment immediately on approval
               let details;
               try {
                 details = await actions.order.capture();
               } catch (captureErr) {
                 console.error('PayPal capture failed:', captureErr);
+                const errDetail = (captureErr && captureErr.message) ? `<br><em style="font-size:0.85rem;">Details: ${captureErr.message}</em>` : '';
                 if (container) {
                   container.innerHTML = `
                     <div style="padding:1.2rem;background:#fff5f5;border:1.5px solid #feb2b2;border-radius:8px;color:#9b2c2c;text-align:left;line-height:1.5;">
                       <strong style="font-size:1rem;color:#742a2a;"><i class="fa-solid fa-circle-exclamation"></i> PayPal Payment Could Not Be Completed</strong><br>
-                      PayPal did not complete the charge for "${cleanTitle}".<br><br>
+                      PayPal did not complete the charge for "${cleanTitle}".${errDetail}<br><br>
                       <strong>Your PayPal account or card was NOT charged.</strong><br><br>
                       Please refresh the page and try again, or <a href="mailto:dankimcomposer@gmail.com?subject=Score%20Order%20Inquiry:%20${encodeURIComponent(cleanTitle)}" style="color:#22543d;font-weight:700;text-decoration:underline;">contact Daniel directly</a> for assistance.
                     </div>
@@ -1343,7 +1314,7 @@
                 return;
               }
 
-              // 3. Payment is confirmed in PayPal! Now fetch & deliver the PDF and log the sale.
+              // Payment is confirmed in PayPal! Now fetch & deliver the PDF and log the sale.
               const buyerEmail = (details.payer && details.payer.email_address) ? details.payer.email_address : 'your PayPal email';
               await handleSuccessfulPurchase({
                 orderId: details.id,
