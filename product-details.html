@@ -1278,10 +1278,18 @@
             },
             onApprove: async function(data, actions) {
               const container = document.getElementById('paypal-button-container');
+              let statusEl = document.getElementById('paypal-capturing-status');
+              if (!statusEl && container && container.parentNode) {
+                statusEl = document.createElement('div');
+                statusEl.id = 'paypal-capturing-status';
+                container.parentNode.insertBefore(statusEl, container);
+              }
 
-              // Display verifying indicator inside checkout drawer
-              if (container) {
-                container.innerHTML = `
+              // Hide (do NOT destroy) the PayPal iframe container so postrobot can still communicate with it during capture!
+              if (container) container.style.display = 'none';
+              if (statusEl) {
+                statusEl.style.display = 'block';
+                statusEl.innerHTML = `
                   <div style="text-align:center;padding:1.4rem 1rem;color:var(--primary-dark);">
                     <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:var(--accent);margin-bottom:0.8rem;"></i><br>
                     <strong style="font-size:1.05rem;">Completing PayPal payment...</strong><br>
@@ -1301,8 +1309,8 @@
               } catch (captureErr) {
                 console.error('PayPal capture failed:', captureErr);
                 const errDetail = (captureErr && captureErr.message) ? `<br><em style="font-size:0.85rem;">Details: ${captureErr.message}</em>` : '';
-                if (container) {
-                  container.innerHTML = `
+                if (statusEl) {
+                  statusEl.innerHTML = `
                     <div style="padding:1.2rem;background:#fff5f5;border:1.5px solid #feb2b2;border-radius:8px;color:#9b2c2c;text-align:left;line-height:1.5;">
                       <strong style="font-size:1rem;color:#742a2a;"><i class="fa-solid fa-circle-exclamation"></i> PayPal Payment Could Not Be Completed</strong><br>
                       PayPal did not complete the charge for "${cleanTitle}".${errDetail}<br><br>
@@ -1313,6 +1321,8 @@
                 }
                 return;
               }
+
+              if (statusEl) statusEl.style.display = 'none';
 
               // Payment is confirmed in PayPal! Now fetch & deliver the PDF and log the sale.
               const buyerEmail = (details.payer && details.payer.email_address) ? details.payer.email_address : 'your PayPal email';
