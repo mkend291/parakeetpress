@@ -237,7 +237,7 @@
 
       submitBtn.disabled = true;
       statusBox.className = 'status-box loading';
-      statusBox.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Searching order records and retrieving score from vault...`;
+      statusBox.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Searching order records and retrieving score from library...`;
 
       try {
         const res = await fetch(GOOGLE_APPS_SCRIPT_URL, {
@@ -313,7 +313,7 @@
         statusBox.className = 'status-box error';
         statusBox.innerHTML = `
           <strong><i class="fa-solid fa-circle-exclamation"></i> Connection Notice</strong><br>
-          Unable to reach the verification vault at this moment. Please check your internet connection or try again shortly.
+          Unable to reach the verification library at this moment. Please check your internet connection or try again shortly.
         `;
         console.error('Re-download lookup failed:', err);
       } finally {

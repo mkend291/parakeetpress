@@ -1435,7 +1435,7 @@
                 return;
               } else {
                 console.warn('Backend response was not successful:', data);
-                const errMsg = (data && data.error) ? data.error : 'Delivery vault reported a delay.';
+                const errMsg = (data && data.error) ? data.error : 'Delivery library reported a delay.';
                 if (details.isSimulation) {
                   await deliverLocalFallbackScore(downloadBtn, filename, cleanTitle, details);
                   return;
@@ -1484,7 +1484,7 @@
                 <i class="fa-solid fa-triangle-exclamation"></i> Score Retrieval Notice
               </div>
               Your PayPal payment was received and recorded (Order ID: <code>${details.orderId}</code>).<br>
-              However, our automated delivery vault reported a temporary delay: <em>${reason}</em>.<br><br>
+              However, our automated delivery library reported a temporary delay: <em>${reason}</em>.<br><br>
               <strong>Next Steps:</strong>
               <ul style="margin:0.4rem 0 0.8rem 1.2rem;padding:0;">
                 <li>Click <strong>"Retry Score Retrieval"</strong> above to attempt instant delivery again.</li>
