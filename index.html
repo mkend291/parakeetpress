@@ -48,6 +48,23 @@
       </div>
     </section>
 
+    <section id="catalog-showcase">
+      <h2>Explore the Catalog</h2>
+      <p class="section-subtitle">Original Compositions &amp; Arrangements</p>
+      <div id="catalog-showcase-grid" class="catalog-showcase-grid"></div>
+      <div class="catalog-showcase-controls">
+        <button type="button" id="showcase-prev-btn" class="showcase-nav-btn" aria-label="Previous set of works" title="Previous set">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <a href="store.html" class="showcase-store-link">
+          Browse Full Store <i class="fa-solid fa-arrow-right"></i>
+        </a>
+        <button type="button" id="showcase-next-btn" class="showcase-nav-btn" aria-label="Next set of works" title="Next set">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+    </section>
+
     <section id="works">
       <h2>Featured Work</h2>
       <div class="featured-work-single">
@@ -145,6 +162,242 @@
       });
 
       video.addEventListener('volumechange', updateIcon);
+    });
+
+    // Homepage Catalog Showcase (Randomized sets of 3-5 with 5-second fade cycle)
+    document.addEventListener('DOMContentLoaded', function() {
+      const grid = document.getElementById('catalog-showcase-grid');
+      const section = document.getElementById('catalog-showcase');
+      const prevBtn = document.getElementById('showcase-prev-btn');
+      const nextBtn = document.getElementById('showcase-next-btn');
+      if (!grid || !section) return;
+
+      function parseCSV(text) {
+        const cleanText = text.replace(/^\uFEFF/, '').replace(/\r/g, '');
+        const lines = cleanText.trim().split('\n');
+        const headers = lines[0].split(',').map(h => h.trim().replace(/^\uFEFF/, ''));
+        return lines.slice(1).map(line => {
+          const values = [];
+          let current = '';
+          let inQuotes = false;
+          for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+            if (char === '"') {
+              inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+              values.push(current);
+              current = '';
+            } else {
+              current += char;
+            }
+          }
+          values.push(current);
+          const obj = {};
+          headers.forEach((h, i) => obj[h.trim()] = values[i] ? values[i].trim() : '');
+          return obj;
+        });
+      }
+
+      function isHolidaySaleActive(now = new Date()) {
+        const year = now.getFullYear();
+        const currentMs = new Date(year, now.getMonth(), now.getDate()).getTime();
+        const nov1Day = new Date(year, 10, 1).getDay();
+        const firstThursday = 1 + ((4 - nov1Day + 7) % 7);
+        const fourthThursday = firstThursday + 21;
+        const tStart = new Date(year, 10, fourthThursday - 4).getTime();
+        const tEnd = new Date(year, 10, fourthThursday + 5, 23, 59, 59, 999).getTime();
+        if (currentMs >= tStart && currentMs <= tEnd) return true;
+        const xStart = new Date(year, 11, 20).getTime();
+        const xEnd = new Date(year + 1, 0, 3, 23, 59, 59, 999).getTime();
+        if (currentMs >= xStart && currentMs <= xEnd) return true;
+        const prevXStart = new Date(year - 1, 11, 20).getTime();
+        const prevXEnd = new Date(year, 0, 3, 23, 59, 59, 999).getTime();
+        if (currentMs >= prevXStart && currentMs <= prevXEnd) return true;
+        return false;
+      }
+
+      function calculateAlgorithmicDirectPrice(p, now = new Date()) {
+        const rawVendor = parseFloat(((p && p.price) || '').replace(/[^\d.]/g, ''));
+        if (!isFinite(rawVendor) || rawVendor <= 0) return '$4.00';
+        const isCopyright = ((p && p.priceNotes) || '').toLowerCase().includes('copyright');
+        const smpRate = isCopyright ? 0.10 : 0.50;
+        const smpNet = rawVendor * smpRate;
+        const isHoliday = isHolidaySaleActive(now);
+        let roundedPrice;
+        if (isHoliday) {
+          const targetDiscountPrice = rawVendor * (isCopyright ? 0.52 : 0.60);
+          const candidate = Math.floor(targetDiscountPrice * 2) / 2.0;
+          const minAllowed = (smpNet - 0.15 + 0.49) / 0.9651;
+          roundedPrice = Math.max(candidate, Math.floor(minAllowed * 2) / 2.0);
+        } else {
+          const targetBonus = rawVendor < 10.0 ? 0.50 : 1.00;
+          const minPriceNeeded = (smpNet + targetBonus + 0.49) / 0.9651;
+          const targetDiscountPrice = rawVendor * (isCopyright ? 0.60 : 0.67);
+          const candidate = Math.max(minPriceNeeded, targetDiscountPrice);
+          roundedPrice = Math.round(candidate * 2) / 2.0;
+        }
+        if (roundedPrice >= rawVendor) {
+          roundedPrice = Math.floor((rawVendor - 0.5) * 2) / 2.0;
+        }
+        if (roundedPrice < 1.50) roundedPrice = 1.50;
+        return `$${roundedPrice.toFixed(2)}`;
+      }
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = temp;
+        }
+        return copy;
+      }
+
+      function getSetSize() {
+        const w = window.innerWidth;
+        if (w >= 1100) return 5;
+        if (w >= 860) return 4;
+        return 3;
+      }
+
+      let shuffledWorks = [];
+      let cursor = 0;
+      let cycleTimer = null;
+      let isPaused = false;
+      let currentSize = getSetSize();
+
+      function getCurrentSlice(size) {
+        if (shuffledWorks.length === 0) return [];
+        const items = [];
+        for (let i = 0; i < Math.min(size, shuffledWorks.length); i++) {
+          items.push(shuffledWorks[(cursor + i) % shuffledWorks.length]);
+        }
+        return items;
+      }
+
+      function renderBatch(fade) {
+        if (shuffledWorks.length === 0) return;
+        const size = getSetSize();
+        currentSize = size;
+        const batch = getCurrentSlice(size);
+
+        const buildCards = () => {
+          grid.innerHTML = batch.map((p) => {
+            const safeTitle = (p.title || '').trim();
+            const escapedTitle = safeTitle.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            const imgJpg = `pp_files/pp_store/pp_cover-imgs/${safeTitle}.jpg`;
+            const imgJpeg = `pp_files/pp_store/pp_cover-imgs/${safeTitle}.jpeg`;
+            const imgTag = `<img src="${imgJpg}" alt="${escapedTitle} cover" class="cover-img" onerror="this.onerror=null;this.src='${imgJpeg}';this.onerror=function(){this.parentElement.innerHTML='<div class=\\'cover-placeholder\\'><i class=\\'fas fa-music\\'></i><span>${escapedTitle}</span></div>';};">`;
+
+            let priceHtml = 'View Details';
+            if (p.price && p.price.trim()) {
+              const vendorNum = parseFloat(p.price.replace(/[^\d.]/g, ''));
+              if (isFinite(vendorNum) && vendorNum > 0) {
+                const directPrice = calculateAlgorithmicDirectPrice(p);
+                priceHtml = `Buy &bull; <span class="price-strikethrough">$${vendorNum.toFixed(2)}</span> <span class="price-sale">${directPrice}</span>`;
+              }
+            }
+
+            return `
+              <div class="product-card" data-id="${encodeURIComponent(p.id)}" tabindex="0">
+                <div class="cover-img-frame">
+                  ${imgTag}
+                </div>
+                <h3>${p.title}</h3>
+                <div class="product-meta">
+                  <span class="product-instrumentation">${p.instrumentation || 'Ensemble'}</span>
+                  ${p.duration ? `<span class="product-duration">${p.duration} min.</span>` : ''}
+                </div>
+                <button class="buy-btn" data-id="${encodeURIComponent(p.id)}" tabindex="-1">
+                  ${priceHtml}
+                </button>
+              </div>
+            `;
+          }).join('');
+        };
+
+        if (fade) {
+          grid.classList.add('fading');
+          setTimeout(() => {
+            buildCards();
+            requestAnimationFrame(() => {
+              grid.classList.remove('fading');
+            });
+          }, 850);
+        } else {
+          buildCards();
+        }
+      }
+
+      function advanceBatch(step) {
+        if (shuffledWorks.length === 0) return;
+        const size = getSetSize();
+        cursor = (cursor + step * size + shuffledWorks.length * 10) % shuffledWorks.length;
+        renderBatch(true);
+      }
+
+      function startCycle() {
+        if (cycleTimer) clearInterval(cycleTimer);
+        cycleTimer = setInterval(() => {
+          if (!isPaused) advanceBatch(1);
+        }, 10000);
+      }
+
+      fetch('pp_files/pp_store/scoresShop.csv')
+        .then(res => res.text())
+        .then(text => {
+          const all = parseCSV(text).filter(p => p.title && p.title.trim());
+          shuffledWorks = shuffleArray(all);
+          renderBatch(false);
+          startCycle();
+        })
+        .catch(err => {
+          console.warn('Could not load catalog showcase:', err);
+          section.style.display = 'none';
+        });
+
+      grid.addEventListener('click', function(e) {
+        const card = e.target.closest('.product-card');
+        if (card) {
+          const encodedId = card.getAttribute('data-id');
+          if (encodedId) {
+            window.location.href = 'product-details.html?id=' + encodedId;
+          }
+        }
+      });
+
+      grid.addEventListener('keydown', function(e) {
+        if ((e.key === 'Enter' || e.key === ' ') && document.activeElement.classList.contains('product-card')) {
+          const encodedId = document.activeElement.getAttribute('data-id');
+          if (encodedId) {
+            window.location.href = 'product-details.html?id=' + encodedId;
+          }
+        }
+      });
+
+      if (prevBtn) {
+        prevBtn.addEventListener('click', function() {
+          advanceBatch(-1);
+          startCycle();
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener('click', function() {
+          advanceBatch(1);
+          startCycle();
+        });
+      }
+
+      section.addEventListener('mouseenter', () => { isPaused = true; });
+      section.addEventListener('mouseleave', () => { isPaused = false; });
+
+      window.addEventListener('resize', () => {
+        const newSize = getSetSize();
+        if (newSize !== currentSize && shuffledWorks.length > 0) {
+          renderBatch(false);
+        }
+      });
     });
   </script>
 </body>

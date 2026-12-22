@@ -92,11 +92,22 @@
     }
     .detail-actions-row {
       display: flex;
-      gap: 0.8rem;
+      gap: 0.8rem 1.1rem;
       flex-wrap: wrap;
       align-items: center;
       min-height: 48px;
       margin-bottom: 0.8rem;
+    }
+    .direct-buy-cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: nowrap;
+    }
+    @media (max-width: 520px) {
+      .direct-buy-cluster {
+        flex-wrap: wrap;
+      }
     }
     .btn-direct-primary {
       background: #0070ba;
@@ -451,8 +462,9 @@
       const escapedTitle = safeTitle.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       const imgJpg = `pp_files/pp_store/pp_cover-imgs/${safeTitle}.jpg`;
       const imgJpeg = `pp_files/pp_store/pp_cover-imgs/${safeTitle}.jpeg`;
-      let imgTag = `<div class="detail-cover-frame">
-        <img src="${imgJpg}" alt="${escapedTitle} cover" class="cover-img-full" onerror="this.onerror=null;this.src='${imgJpeg}';this.onerror=function(){this.parentElement.innerHTML='<div class=\\'cover-placeholder\\' style=\\'min-height:380px;\\'><i class=\\'fas fa-music\\' style=\\'font-size:3.5rem;\\'></i><span style=\\'font-size:1.1rem;margin-top:10px;font-style:italic;\\'>${escapedTitle}</span></div>';};">
+      let imgTag = `<div class="detail-cover-frame is-zoomable" id="detail-cover-trigger" role="button" tabindex="0" aria-label="Expand score cover preview" title="Click to expand score cover">
+        <img src="${imgJpg}" alt="${escapedTitle} cover" class="cover-img-full" id="detail-cover-img" onerror="this.onerror=null;this.src='${imgJpeg}';this.onerror=function(){var p=this.parentElement;p.classList.remove('is-zoomable');p.removeAttribute('role');p.removeAttribute('tabindex');p.innerHTML='<div class=\\'cover-placeholder\\' style=\\'min-height:260px;\\'><i class=\\'fas fa-music\\' style=\\'font-size:3rem;\\'></i><span style=\\'font-size:1rem;margin-top:10px;font-style:italic;\\'>${escapedTitle}</span></div>';};">
+        <span class="cover-zoom-hint"><i class="fa-solid fa-magnifying-glass-plus"></i> Expand</span>
       </div>`;
 
       let videoEmbed = '';
@@ -712,9 +724,14 @@
 
           <!-- Side-by-Side Action Buttons -->
           <div class="detail-actions-row">
-            <button class="btn-direct-primary btn-direct-checking" id="start-direct-checkout" type="button" disabled style="display:inline-flex;">
-              <i class="fa-solid fa-circle-notch fa-spin"></i> Checking Direct Buy...
-            </button>
+            <div class="direct-buy-cluster">
+              <button class="btn-direct-primary btn-direct-checking" id="start-direct-checkout" type="button" disabled style="display:inline-flex;">
+                <i class="fa-solid fa-circle-notch fa-spin"></i> Checking Direct Buy...
+              </button>
+              <button class="contact-text-link" id="open-direct-info-modal" type="button" style="font-size:0.88rem;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;">
+                <i class="fa-regular fa-circle-question"></i> How does direct buying work?
+              </button>
+            </div>
             <button class="btn-direct-primary" id="request-custom-edition-btn" type="button" style="display:none;">
               <i class="fa-solid fa-envelope"></i> <span id="request-edition-label">Request Arrangement from Daniel</span>
             </button>
@@ -800,8 +817,10 @@
       return `
         <div class="product-detail-full">
           <h2>${title}</h2>
-          ${imgTag}
-          ${videoEmbed}
+          <div class="detail-media-row${videoEmbed ? '' : ' single-media'}">
+            ${imgTag}
+            ${videoEmbed}
+          </div>
 
           <div class="detail-specs">
             ${instrumentation ? `<p><strong>Instrumentation:</strong> ${instrumentation}</p>` : ''}
@@ -826,6 +845,51 @@
             <p style="margin:0;">
               <strong style="color:var(--primary-dark);">A Note on Direct Orders:</strong> Our direct ordering system is newly launched, and I'm doing my best to get everything set up and running smoothly. If you experience any technical issues or hiccups during checkout, I sincerely apologize for the inconvenience and truly appreciate your patience and understanding. If anything goes wrong, please reach out directly at <a href="mailto:dankimcomposer@gmail.com" style="color:var(--primary-dark);font-weight:600;text-decoration:underline;">dankimcomposer@gmail.com</a> and I'll personally make sure your score is delivered right away!
             </p>
+          </div>
+        </div>
+
+        <!-- Cover Image Lightbox Modal -->
+        <div class="cover-lightbox-bg" id="cover-lightbox-modal" aria-hidden="true">
+          <div class="cover-lightbox-panel" role="dialog" aria-modal="true" aria-label="Expanded score cover">
+            <div class="cover-lightbox-header">
+              <span class="cover-lightbox-title">${escapedTitle}</span>
+              <div class="cover-lightbox-actions">
+                <button type="button" class="cover-lightbox-btn" id="cover-lightbox-zoom-btn">
+                  <i class="fa-solid fa-magnifying-glass-plus"></i> Zoom In
+                </button>
+                <button type="button" class="cover-lightbox-btn" id="cover-lightbox-close-btn" aria-label="Close expanded image">
+                  <i class="fa-solid fa-xmark"></i> Close
+                </button>
+              </div>
+            </div>
+            <div class="cover-lightbox-viewport" id="cover-lightbox-viewport">
+              <img src="" alt="${escapedTitle} expanded cover" class="cover-lightbox-img" id="cover-lightbox-img">
+            </div>
+            <div class="cover-lightbox-footer">
+              Click the image to zoom in or out &bull; Press Esc to close
+            </div>
+          </div>
+        </div>
+
+        <!-- Direct Buying Procedure Info Modal -->
+        <div class="modal-bg" id="direct-info-modal" aria-hidden="true">
+          <div class="modal-form" role="dialog" aria-modal="true" aria-label="How Direct Buying Works" style="max-width:540px;">
+            <span class="modal-close" id="close-direct-info-modal" aria-label="Close">&times;</span>
+            <h3><i class="fa-solid fa-shield-halved" style="color:var(--accent);margin-right:6px;"></i>How Direct Buying Works</h3>
+            <div style="font-size:0.95rem;color:var(--text-secondary);line-height:1.65;">
+              <p style="margin:0 0 0.85rem 0;">
+                <strong style="color:var(--primary-dark);">1. Secure Checkout:</strong> Click <em>Buy Direct</em> to check out safely through PayPal or any major debit/credit card (no PayPal account required).
+              </p>
+              <p style="margin:0 0 0.85rem 0;">
+                <strong style="color:var(--primary-dark);">2. Automatic PDF Delivery:</strong> As soon as your payment goes through, your PDF score will be retrieved and downloaded automatically right in your browser, along with a backup download button and your unique Order ID.
+              </p>
+              <p style="margin:0 0 1.1rem 0;">
+                <strong style="color:var(--primary-dark);">3. Order ID &amp; Support:</strong> Your Order ID serves as your permanent receipt and retrieval key—save it to re-download your score anytime on another device using the <a href="downloads.html" style="color:var(--primary-dark);font-weight:600;text-decoration:underline;">Re-Download Portal</a>. If you ever run into any issues or need help accessing your score, please email <a href="mailto:dankimcomposer@gmail.com" style="color:var(--primary-dark);font-weight:600;text-decoration:underline;">dankimcomposer@gmail.com</a> with your Order ID and I will make sure you receive the score within 24–48 hours.
+              </p>
+              <div style="text-align:right;">
+                <button type="button" class="buy-btn" id="dismiss-direct-info-modal" style="width:auto;padding:0.5rem 1.2rem;">Got It</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -877,7 +941,105 @@
         card.innerHTML = renderProduct(p);
 
         setTimeout(() => {
+          // Cover Image Expandable Lightbox Wiring
+          const coverTrigger = document.getElementById('detail-cover-trigger');
+          const coverImg = document.getElementById('detail-cover-img');
+          const lightboxModal = document.getElementById('cover-lightbox-modal');
+          const lightboxImg = document.getElementById('cover-lightbox-img');
+          const lightboxViewport = document.getElementById('cover-lightbox-viewport');
+          const lightboxZoomBtn = document.getElementById('cover-lightbox-zoom-btn');
+          const lightboxCloseBtn = document.getElementById('cover-lightbox-close-btn');
+
+          function setLightboxZoom(zoomed) {
+            if (!lightboxViewport || !lightboxZoomBtn) return;
+            lightboxViewport.classList.toggle('is-zoomed', zoomed);
+            lightboxZoomBtn.innerHTML = zoomed
+              ? '<i class="fa-solid fa-magnifying-glass-minus"></i> Zoom Out'
+              : '<i class="fa-solid fa-magnifying-glass-plus"></i> Zoom In';
+          }
+
+          function openCoverLightbox() {
+            const liveImg = document.getElementById('detail-cover-img');
+            if (!liveImg || !lightboxModal || !lightboxImg) return;
+            lightboxImg.src = liveImg.currentSrc || liveImg.src;
+            setLightboxZoom(false);
+            lightboxModal.classList.add('active');
+            lightboxModal.setAttribute('aria-hidden', 'false');
+          }
+
+          function closeCoverLightbox() {
+            if (!lightboxModal) return;
+            lightboxModal.classList.remove('active');
+            lightboxModal.setAttribute('aria-hidden', 'true');
+            setLightboxZoom(false);
+          }
+
+          if (coverTrigger && coverImg && lightboxModal) {
+            if (lightboxModal.parentElement !== document.body) {
+              document.body.appendChild(lightboxModal);
+            }
+            coverTrigger.addEventListener('click', () => {
+              if (coverTrigger.classList.contains('is-zoomable')) openCoverLightbox();
+            });
+            coverTrigger.addEventListener('keydown', (e) => {
+              if ((e.key === 'Enter' || e.key === ' ') && coverTrigger.classList.contains('is-zoomable')) {
+                e.preventDefault();
+                openCoverLightbox();
+              }
+            });
+            if (lightboxCloseBtn) lightboxCloseBtn.addEventListener('click', closeCoverLightbox);
+            if (lightboxZoomBtn && lightboxViewport) {
+              lightboxZoomBtn.addEventListener('click', () => {
+                setLightboxZoom(!lightboxViewport.classList.contains('is-zoomed'));
+              });
+            }
+            if (lightboxImg && lightboxViewport) {
+              lightboxImg.addEventListener('click', () => {
+                setLightboxZoom(!lightboxViewport.classList.contains('is-zoomed'));
+              });
+            }
+            lightboxModal.addEventListener('click', (e) => {
+              if (e.target === lightboxModal) closeCoverLightbox();
+            });
+            document.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape' && lightboxModal.classList.contains('active')) {
+                closeCoverLightbox();
+              }
+            });
+          }
+
           const effectiveDirectPrice = p.directPrice || calculateAlgorithmicDirectPrice(p);
+
+          // Direct Buying Info Modal Wiring
+          const openDirectInfoBtn = document.getElementById('open-direct-info-modal');
+          const closeDirectInfoBtn = document.getElementById('close-direct-info-modal');
+          const dismissDirectInfoBtn = document.getElementById('dismiss-direct-info-modal');
+          const directInfoModal = document.getElementById('direct-info-modal');
+          if (directInfoModal) {
+            if (directInfoModal.parentElement !== document.body) {
+              document.body.appendChild(directInfoModal);
+            }
+            const closeDirectInfo = () => {
+              directInfoModal.classList.remove('active');
+              directInfoModal.setAttribute('aria-hidden', 'true');
+            };
+            if (openDirectInfoBtn) {
+              openDirectInfoBtn.addEventListener('click', () => {
+                directInfoModal.classList.add('active');
+                directInfoModal.setAttribute('aria-hidden', 'false');
+              });
+            }
+            if (closeDirectInfoBtn) closeDirectInfoBtn.addEventListener('click', closeDirectInfo);
+            if (dismissDirectInfoBtn) dismissDirectInfoBtn.addEventListener('click', closeDirectInfo);
+            directInfoModal.addEventListener('click', (e) => {
+              if (e.target === directInfoModal) closeDirectInfo();
+            });
+            document.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape' && directInfoModal.classList.contains('active')) {
+                closeDirectInfo();
+              }
+            });
+          }
           const openBtn = document.getElementById('open-email-modal');
           const closeBtn = document.getElementById('close-email-modal');
           const modal = document.getElementById('email-modal');
