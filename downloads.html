@@ -282,13 +282,20 @@
           const blob = new Blob([mergedBytes], { type: 'application/pdf' });
           const blobUrl = URL.createObjectURL(blob);
 
+          const formattedOrderDate = (() => {
+            if (!data.date) return '';
+            const dt = new Date(data.date);
+            if (isNaN(dt.getTime())) return String(data.date);
+            return `${dt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })} at ${dt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
+          })();
+
           statusBox.className = 'status-box success';
           statusBox.innerHTML = `
             <strong><i class="fa-solid fa-circle-check"></i> Score Verified & Ready!</strong><br>
             <div style="margin: 0.6rem 0; font-size: 0.95rem;">
               <strong>Piece:</strong> ${data.pieceTitle} ${data.instrument ? `(${data.instrument})` : ''}<br>
               <strong>Order ID:</strong> ${data.orderId}<br>
-              ${data.date ? `<strong>Purchased:</strong> ${data.date}<br>` : ''}
+              ${formattedOrderDate ? `<strong>Purchased:</strong> ${formattedOrderDate}<br>` : ''}
             </div>
             <a href="${blobUrl}" download="${filename}" class="download-action-btn" id="download-trigger">
               <i class="fa-solid fa-file-arrow-down"></i> Download Score & Parts (${filename})
@@ -439,23 +446,37 @@
         }
 
         // Section 1: Order Info
-        drawCard(640, 192, "1. ORDER INFO");
-        let curY = 598;
+        drawCard(640, 194, "1. ORDER INFO");
+        let curY = 600;
         const drawRow = (label, val) => {
           page.drawText(label, { x: 65, y: curY, size: 9.5, font: fontBold, color: rgb(0.30, 0.21, 0.18) });
           page.drawText(val, { x: 195, y: curY, size: 9.5, font: fontRegular, color: rgb(0.18, 0.12, 0.10) });
-          curY -= 21;
+          curY -= 19;
         };
 
-        const issueDate = details.date || new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+        const formatInvoiceDate = (rawDate) => {
+          const dt = rawDate ? new Date(rawDate) : new Date();
+          if (isNaN(dt.getTime())) return String(rawDate);
+          const dateStr = dt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+          const timeStr = dt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+          return `${dateStr} at ${timeStr}`;
+        };
+        const formatInvoicePrice = (amt) => {
+          const num = parseFloat(String(amt || '').replace(/[^\d.]/g, ''));
+          return isFinite(num) && num > 0 ? `$${num.toFixed(2)}` : '$4.00';
+        };
+
+        const issueDate = formatInvoiceDate(details.date);
+        const formattedPrice = formatInvoicePrice(details.amount);
         const titleDisplay = details.instrument ? `${details.title} (${details.instrument})` : (details.title || 'Untitled Work');
         drawRow("Title:", titleDisplay);
+        drawRow("Composer:", "Daniel Kim (ASCAP)");
         drawRow("Publisher:", "Parakeet Press (parakeetpress.com)");
         drawRow("Order Reference:", details.orderId || 'PP-DIRECT-ORDER');
         drawRow("Date of Purchase:", issueDate);
         drawRow("Licensed Purchaser:", details.payerEmail || 'Authorized Customer');
         drawRow("Payment Method:", "PayPal / Venmo (Direct Checkout)");
-        drawRow("Price Paid:", `${details.amount || '$4.00'} USD (Paid in Full — Thank You!)`);
+        drawRow("Price Paid:", `${formattedPrice} USD (Paid in Full — Thank You!)`);
 
         // Section 2: License Info
         drawCard(424, 184, "2. LICENSE INFO");
