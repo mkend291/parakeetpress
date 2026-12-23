@@ -1577,7 +1577,8 @@
                   instrument: details.instrument || '',
                   buyerEmail: details.payerEmail,
                   amount: details.amount || '$4.00',
-                  isSimulation: Boolean(details.isSimulation)
+                  isSimulation: Boolean(details.isSimulation),
+                  isRetry: Boolean(details.isRetry)
                 })
               });
               const data = await res.json();
@@ -1631,7 +1632,7 @@
             e.preventDefault();
             btn.onclick = null;
             btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Retrying score retrieval...`;
-            handleSuccessfulPurchase(details);
+            handleSuccessfulPurchase(Object.assign({}, details, { isRetry: true }));
           };
           const successCard = document.getElementById('direct-success-card');
           let errNote = document.getElementById('delivery-error-note');
