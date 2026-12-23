@@ -1264,12 +1264,13 @@
 
             // 1. Multi-Edition Pieces with active instrument/key dropdown
             if (hasActiveInstSelect) {
-              const availableSet = new Set((vaultData.availableEditions || []).map(s => s.toLowerCase().replace(/[^a-z0-9]/g, '')));
+              const normKey = (s) => (s || '').toLowerCase().replace(/#/g, 'sharp').replace(/[^a-z0-9]/g, '');
+              const availableSet = new Set((vaultData.availableEditions || []).map(normKey));
               let firstInVaultIndex = -1;
               for (let i = 0; i < instSelect.options.length; i++) {
                 const opt = instSelect.options[i];
                 if (!opt.value) continue;
-                const cleanOpt = opt.value.toLowerCase().replace(/[^a-z0-9]/g, '');
+                const cleanOpt = normKey(opt.value);
                 if (availableSet.has(cleanOpt)) {
                   opt.textContent = `${opt.value} (✓ Instant Download)`;
                   opt.setAttribute('data-in-vault', 'true');
