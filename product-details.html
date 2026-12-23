@@ -1632,7 +1632,7 @@
             e.preventDefault();
             btn.onclick = null;
             btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Retrying score retrieval...`;
-            handleSuccessfulPurchase(Object.assign({}, details, { isRetry: true }));
+            handleSuccessfulPurchase({ ...details, isRetry: true });
           };
           const successCard = document.getElementById('direct-success-card');
           let errNote = document.getElementById('delivery-error-note');
