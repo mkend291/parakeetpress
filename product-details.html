@@ -1647,12 +1647,12 @@
                 <i class="fa-solid fa-triangle-exclamation"></i> Score Retrieval Notice
               </div>
               Your PayPal payment was received and recorded (Order ID: <code>${details.orderId}</code>).<br>
-              However, our automated delivery library reported a temporary delay: <em>${reason}</em>.<br><br>
+              However, our automated delivery system is having trouble retrieving the score.<br><br>
               <strong>Next Steps:</strong>
               <ul style="margin:0.4rem 0 0.8rem 1.2rem;padding:0;">
                 <li>Click <strong>"Retry Score Retrieval"</strong> above to attempt instant delivery again.</li>
-                <li>Or retrieve your score anytime on our <a href="downloads.html?order=${encodeURIComponent(details.orderId)}&email=${encodeURIComponent(details.payerEmail || '')}" style="color:#22543d;font-weight:700;text-decoration:underline;">Re-Download Portal</a>.</li>
-                <li>Daniel has been notified. You can also email him directly at <a href="mailto:dankimcomposer@gmail.com?subject=Score%20Delivery%20Help:%20${encodeURIComponent(details.title)}%20(${encodeURIComponent(details.orderId)})" style="color:#22543d;font-weight:700;text-decoration:underline;">dankimcomposer@gmail.com</a> and he will send your score & parts right to your inbox.</li>
+                <li>Or retrieve your score anytime on the <a href="downloads.html?order=${encodeURIComponent(details.orderId)}&email=${encodeURIComponent(details.payerEmail || '')}" style="color:#22543d;font-weight:700;text-decoration:underline;">Re-Download Portal</a>.</li>
+                <li>Daniel has been notified. You can also email him directly at <a href="mailto:dankimcomposer@gmail.com?subject=Score%20Delivery%20Help:%20${encodeURIComponent(details.title)}%20(${encodeURIComponent(details.orderId)})" style="color:#22543d;font-weight:700;text-decoration:underline;">dankimcomposer@gmail.com</a> and he will make sure you receive your score &amp; parts within 24 to 48 hours.</li>
               </ul>
             `;
           }
